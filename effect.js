@@ -2,7 +2,7 @@
 const root=document.getElementById('lr-cascade'), el=s=>root.querySelector('.lr-'+s)
 const stage=el('world'), chest=el('pixels'), atlas=el('atlas'), cv=el('stage'), back=cv.getContext('2d'), front=el('front').getContext('2d')
 const night=createNight(el('panorama'))
-const words=el('words'), grid=el('selection'), bar=el('bottom'), speaker=el('audio')
+const words=el('words'), grid=el('selection'), bar=el('bottom'), speaker=el('audio'), tierBar=el('tiers')
 const tau=2*Math.PI
 const clamp=x=>Math.min(1,Math.max(0,x))
 const out=x=>1-(1-clamp(x))**3
@@ -12,37 +12,67 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 
 // ==================== CENTRALIZED DESIGN CONFIGURATION ====================
 const PALETTE={
- gold:'#ffdc72', amber:'#ffb347', aqua:'#64ffec', jade:'#45e6c8',
+ gold:'#ffdc72', amber:'#ffb347', aqua:'#64ffec', jade:'#45e6c8', blue:'#58c8ff',
  ivory:'#fff8d6', vermilion:'#e84a36', violet:'#c782ff', peach:'#ff9eb8',
  prism:['#ffe066','#5efce8','#ff8552','#c47dff','#63f5a9'],
- shower:['#ffe066','#ffaa64','#72fff0','#fff4b8','#b5f8ff','#ff9eb8','#d19cff']
+ shower:['#ffe066','#ffaa64','#72fff0','#fff4b8','#b5f8ff','#ff9eb8','#d19cff'],
+ rarity:{
+  blue:{name:'灵品',col:'#58c8ff',sec:'#72fff0',seal:'灵品',banner:'清光启匣 · 灵品现世'},
+  purple:{name:'仙品',col:'#c77dff',sec:'#72fff0',seal:'仙品',banner:'紫霄祥瑞 · 仙品降临'},
+  gold:{name:'绝品',col:'#ffdc72',sec:'#64ffec',seal:'绝品',banner:'万宝齐鸣 · 绝品降世'}
+ }
 }
 
+// 3-Tier Opening Schedules (1:1 synced with UE5 ULanternChestCinematicWidget!)
+const TIER_TIMINGS={
+ blue:{
+  openDur:2.55,
+  hits:[.12],
+  hitLabels:['清锋破封'],
+  freeze:[[.12,.175],[.58,.635]],
+  squeezeStart:99,vacuumStart:99,
+  burst:.58,reelLaunch:1.04,
+  stops:[1.46,1.94,1.66],
+  feverStart:99,feverNotches:[99,99,99],feverVacuum:99,
+  jackpotHeroClear:2.10,
+  dragons:false,feverLight:false,fwCount:0,burstImpact:false,jackpotImpact:false
+ },
+ purple:{
+  openDur:4.35,
+  hits:[.14,.62],
+  hitLabels:['一重破','二重裂'],
+  freeze:[[.14,.205],[.62,.70],[1.16,1.235],[2.42,2.49],[2.86,2.93],[3.38,3.455]],
+  squeezeStart:.72,vacuumStart:1.04,
+  burst:1.16,reelLaunch:1.82,
+  stops:[2.42,3.38,2.86],
+  feverStart:2.90,feverNotches:[99,99,99],feverVacuum:3.24,
+  jackpotHeroClear:3.68,
+  dragons:false,feverLight:true,fwCount:3,burstImpact:true,jackpotImpact:true
+ },
+ gold:{
+  openDur:7.45,
+  hits:[.14,.62,1.16],
+  hitLabels:['一重破','二重裂','三重开'],
+  freeze:[[.14,.205],[.62,.70],[1.16,1.255],[1.88,1.965],[3.74,3.81],[4.46,4.535],[5.72,5.81]],
+  squeezeStart:1.26,vacuumStart:1.72,
+  burst:1.88,reelLaunch:2.86,
+  stops:[3.74,5.72,4.46],
+  feverStart:4.50,feverNotches:[5.06,5.26,5.45],feverVacuum:5.54,
+  jackpotHeroClear:6.26,
+  dragons:true,feverLight:true,fwCount:9,burstImpact:true,jackpotImpact:true
+ }
+}
+
+let selectedTierMode='gold', activeTier='gold'
 const TIMING={
- openDur:7.45,
- hits:[.14,.62,1.16],
- hitLabels:['一重破','二重裂','三重开'],
- freeze:[
-  [.14,.205],   // Hit 1: 65ms
-  [.62,.70],    // Hit 2: 80ms
-  [1.16,1.255], // Hit 3: 95ms
-  [1.88,1.965], // Burst Gold-Ink Freeze: 85ms
-  [3.74,3.81],  // Left reel lock freeze: 70ms
-  [4.46,4.535], // Right reel lock freeze: 75ms
-  [5.72,5.81]   // Jackpot Gold-Ink Freeze: 90ms
- ],
- squeezeStart:1.26,
- vacuumStart:1.72,
- burst:1.88,
- reelLaunch:2.86,
- stops:[3.74,5.72,4.46], // [left, center-fever, right]
- feverStart:4.50,
- feverNotches:[5.06,5.26,5.45],
- feverVacuum:5.54,
- jackpotHeroClear:6.26,
+ ...TIER_TIMINGS.gold,
  evo:{clash:.80,burst:.98,heroStart:1.50,heroEnd:2.74,end:2.95},
  normal:{fly:.24,heroEnd:.86,end:1.05},
  power:118
+}
+function applyTierTiming(tier){
+ activeTier=tier
+ Object.assign(TIMING,TIER_TIMINGS[tier])
 }
 
 const CAMERA={
@@ -102,23 +132,34 @@ const FW_WAVES=[
 ]
 
 const options=[
- [2,'穿云枪','直线贯穿','领取武器','枪芒贯穿一线之敌'],
- [1,'流风刀','扇形横劈','可直接进化','横劈扇面，击退敌群'],
- [15,'护心宝镜','抵挡伤害','领取法宝','护盾成形，可抵挡一次伤害'],
- [0,'万剑归宗','四剑齐发','进化飞剑','飞剑 2 → 4 把 · 回剑时追加横劈'],
- [1,'飓风破云刀','双重旋风斩','进化流风刀','环身双斩 · 追加穿透剑气'],
- [0,'灵石 +216','','','第七波 · 宝箱折算']
+ [2,'穿云枪','直线贯穿','领取武器','枪芒贯穿一线之敌','blue'],
+ [1,'流风刀','扇形横劈','可直接进化','横劈扇面，击退敌群','blue'],
+ [15,'护心宝镜','抵挡伤害','领取法宝','护盾成形，可抵挡一次伤害','blue'],
+ [0,'万剑归宗','四剑齐发','进化飞剑','飞剑 2 → 4 把 · 回剑时追加横劈','gold'],
+ [1,'飓风破云刀','双重旋风斩','进化流风刀','环身双斩 · 追加穿透剑气','gold'],
+ [0,'灵石 +216','','','第七波 · 宝箱折算','blue']
 ]
-const sideSets=[
- [options[0],options[2],'刀剑共鸣','青金五彩祥瑞 · 三选一'],
- [[4,'离火双环','交叉回旋','领取武器','左右双环交叉飞出，回旋护身'],[16,'紫霄雷鼓','落雷加速','领取法宝','落雷轰击敌群，提升攻速'],'火雷交鸣','赤霄紫电祥瑞 · 三选一'],
- [[6,'青鸾羽扇','灵羽追踪','领取武器','三道灵羽，分头追敌'],[14,'照玉印','重击易伤','领取法宝','巨印落地，命中目标易伤 2 秒'],'鸾印齐鸣','星河翠玉祥瑞 · 三选一']
-]
+const tierPools={
+ blue:[
+  [[2,'穿云枪','直线贯穿','领取武器','枪芒贯穿一线之敌','blue'],[1,'流风刀','扇形横劈','可直接进化','横劈扇面，击退敌群','blue'],[15,'护心宝镜','抵挡伤害','领取法宝','护盾成形，可抵挡一次伤害','blue'],'清光启匣','灵品蓝箱 · 三选一'],
+  [[6,'青鸾羽扇','灵羽追踪','领取武器','三道灵羽，分头追敌','blue'],[1,'流风刀','扇形横劈','可直接进化','横劈扇面，击退敌群','blue'],[15,'护心宝镜','抵挡伤害','领取法宝','护盾成形，可抵挡一次伤害','blue'],'清风启匣','灵品蓝箱 · 三选一']
+ ],
+ purple:[
+  [[4,'离火双环','交叉回旋','领取武器','左右双环交叉飞出，回旋护身','purple'],[16,'紫霄雷鼓','落雷加速','领取法宝','落雷轰击敌群，提升攻速','purple'],[1,'流风刀','扇形横劈','可直接进化','横劈扇面，击退敌群','blue'],'紫霄祥瑞','仙品紫箱 · 三选一'],
+  [[14,'照玉印','重击易伤','领取法宝','巨印落地，命中目标易伤 2 秒','purple'],[4,'离火双环','交叉回旋','领取武器','左右双环交叉飞出，回旋护身','purple'],[1,'流风刀','扇形横劈','可直接进化','横劈扇面，击退敌群','blue'],'雷印交鸣','仙品紫箱 · 三选一']
+ ],
+ gold:[
+  [[4,'离火双环','交叉回旋','领取武器','左右双环交叉飞出，回旋护身','purple'],[5,'落日神弓','狙击精英高暴','领取绝品武器','金箭贯屏狙击精英，必暴炸裂星芒','gold'],[1,'流风刀','扇形横劈','可直接进化','横劈扇面，击退敌群','blue'],'刀剑共鸣','绝品金箱 · 五彩祥瑞 · 三选一'],
+  [[16,'紫霄雷鼓','落雷加速','领取法宝','落雷轰击敌群，提升攻速','purple'],[11,'开山重斧','天降巨斧击晕','领取绝品武器','盘古裂地巨斧重砸，大范围击晕清场','gold'],[1,'流风刀','扇形横劈','可直接进化','横劈扇面，击退敌群','blue'],'盘古震霄','绝品金箱 · 赤霄紫电 · 三选一'],
+  [[14,'照玉印','重击易伤','领取法宝','巨印落地，命中目标易伤 2 秒','purple'],[17,'八卦阵盘','先天伏羲大阵','领取绝品法宝','双大阵连线太极域，强力聚怪减速','gold'],[1,'流风刀','扇形横劈','可直接进化','横劈扇面，击退敌群','blue'],'伏羲玄图','绝品金箱 · 星河翠玉 · 三选一'],
+  [[4,'离火双环','交叉回旋','领取武器','左右双环交叉飞出，回旋护身','purple'],[21,'太极双鱼珠','消弹回血环绕','领取绝品法宝','混元两仪双珠绕身，封锁弹幕并持续回血','gold'],[1,'流风刀','扇形横劈','可直接进化','横劈扇面，击退敌群','blue'],'两仪混元','绝品金箱 · 青金五彩 · 三选一']
+ ]
+}
 
 // ==================== RUNTIME STATE ====================
 let ctx=back,spinStart=0,round=0,fullReveal=false,scaleTime=1
 let W=0,H=0,C=0,Y=0,R=0,D=1,phase='idle',start=0,reward=0,origin=0,ac=null,masterGain=null
-let currentSet=sideSets[0], tick=-1, evoMilestone=0, lastHoverAt=0, tapCount=0
+let currentSet=tierPools.gold[0], tick=-1, evoMilestone=0, lastHoverAt=0, tapCount=0
 const tapBursts=[]
 
 // Virtual / Manual clock for deterministic capture
@@ -407,6 +448,7 @@ function heading(a,b,s=''){
 function begin(next){
  stage.dataset.scene=next
  phase=next;start=nowMs();grid.hidden=true;grid.replaceChildren();bar.replaceChildren();words.hidden=true
+ if(tierBar)tierBar.hidden=(next!=='idle')
  stage.querySelector('.lr-skip')?.remove()
 }
 
@@ -438,11 +480,35 @@ function rollingStones(p){
  return Math.min(216,Math.round(v))
 }
 
+// Bind 3-Tier Rarity Selector pills (Blue / Purple / Gold / Random 14.8% Gold!)
+if(tierBar){
+ tierBar.querySelectorAll('.lr-tier').forEach(btn=>{
+  btn.onclick=()=>{
+   unlock()
+   selectedTierMode=btn.dataset.tier||'gold'
+   tierBar.querySelectorAll('.lr-tier').forEach(x=>x.classList.toggle('lr-active',x===btn))
+   playSound('hover',0,selectedTierMode==='gold')
+   if(selectedTierMode!=='random')applyTierTiming(selectedTierMode)
+  }
+ })
+}
+
+function resolveOpenTier(){
+ if(selectedTierMode!=='random')return selectedTierMode
+ const r=Math.random()
+ if(r<.148)return 'gold'
+ if(r<.540)return 'purple'
+ return 'blue'
+}
+
 // ==================== FLOW TRIGGERS & AUDIO SEQUENCING ====================
 function open(){
  unlock();begin('open');stage.classList.remove('lr-combat')
- currentSet=sideSets[round++%sideSets.length]
- options[0]=currentSet[0];options[2]=currentSet[1]
+ const tier=resolveOpenTier()
+ applyTierTiming(tier)
+ const pool=tierPools[tier]
+ currentSet=pool[round++%pool.length]
+ options[0]=currentSet[0];options[1]=currentSet[1];options[2]=currentSet[2]
  fullReveal=false;spinStart=start;scaleTime=1;tick=-1;tapCount=0;tapBursts.length=0
  playSound('riser',0,.18,.12)
  haptic(SHAKE.haptic.tap)
@@ -468,53 +534,65 @@ function punctuate(p){
   playSound('gliss',0,2,9,.042,.085)
  }
  if(tick<TIMING.burst&&p>=TIMING.burst){
-  playSound('thunder',0,.30)
-  playSound('gong',.01,.26)
-  playSound('slash',.02,1.38,.20)
-  playSound('coins',.08,16,.72,.058)
-  kickDomShake(SHAKE.dom.burst,.42)
-  haptic(SHAKE.haptic.burst)
+  if(activeTier==='gold'){
+   playSound('thunder',0,.30);playSound('gong',.01,.26);playSound('slash',.02,1.38,.20);playSound('coins',.08,16,.72,.058)
+   kickDomShake(SHAKE.dom.burst,.42);haptic(SHAKE.haptic.burst)
+  }else if(activeTier==='purple'){
+   playSound('thunder',0,.22);playSound('slash',.02,1.22,.16);playSound('coins',.06,10,.48,.05)
+   kickDomShake(SHAKE.dom.burst*.65,.30);haptic([60,25,40])
+  }else{
+   playSound('drum',0,.95);playSound('chime',.02,1174.66,.09,.55);playSound('coins',.05,6,.32,.042)
+   kickDomShake(SHAKE.dom.burst*.38,.20);haptic(35)
+  }
  }
  if(tick<TIMING.reelLaunch&&p>=TIMING.reelLaunch){
-  playSound('gliss',0,4,7,.028,.078)
-  kickDomShake(3.5,.18)
+  playSound('gliss',0,4,activeTier==='gold'?7:5,.028,.075)
+  kickDomShake(3.2,.16)
  }
- if(p>TIMING.reelLaunch+.12&&p<TIMING.feverNotches[0]-.08){
-  const rate=p<TIMING.stops[0]?17:p<TIMING.stops[2]?15:18
+ const tickEnd=activeTier==='gold'?TIMING.feverNotches[0]-.08:TIMING.stops[1]-.06
+ if(p>TIMING.reelLaunch+.10&&p<tickEnd){
+  const rate=p<TIMING.stops[0]?16:p<TIMING.stops[2]?15:18
   if(Math.floor(p*rate)!==Math.floor(tick*rate)){
-   const pitch=.82+clamp((p-TIMING.reelLaunch)/2.1)*.95
-   playSound('tick',0,pitch,p>TIMING.stops[2]?.11:.08)
+   const pitch=.82+clamp((p-TIMING.reelLaunch)/Math.max(.4,tickEnd-TIMING.reelLaunch))*.95
+   playSound('tick',0,pitch,p>TIMING.stops[2]?.10:.075)
   }
  }
  if(tick<TIMING.stops[0]&&p>=TIMING.stops[0]){
-  playSound('drum',0,1.12);playSound('chime',.01,PENTA[8],.12,.62);playSound('firework',.02,.96,.12)
-  kickDomShake(SHAKE.dom.lockL,.26);haptic(SHAKE.haptic.lockL)
+  playSound('drum',0,1.05);playSound('chime',.01,PENTA[8],.11,.58)
+  if(activeTier!=='blue')playSound('firework',.02,.96,.12)
+  kickDomShake(SHAKE.dom.lockL*(activeTier==='blue'?.6:1),.24);haptic(SHAKE.haptic.lockL)
  }
  if(tick<TIMING.stops[2]&&p>=TIMING.stops[2]){
-  playSound('drum',0,1.24);playSound('chime',.01,PENTA[10],.13,.65);playSound('firework',.02,1.12,.14)
-  kickDomShake(SHAKE.dom.lockR,.28);haptic(SHAKE.haptic.lockR)
+  playSound('drum',0,1.18);playSound('chime',.01,PENTA[10],.12,.62)
+  if(activeTier!=='blue')playSound('firework',.02,1.12,.14)
+  kickDomShake(SHAKE.dom.lockR*(activeTier==='blue'?.6:1),.26);haptic(SHAKE.haptic.lockR)
  }
- if(tick<TIMING.feverStart+.04&&p>=TIMING.feverStart+.04){
+ if(TIMING.feverLight&&tick<TIMING.feverStart+.04&&p>=TIMING.feverStart+.04){
   playSound('electric',0,.48,.12);playSound('riser',.06,.44,.16)
  }
- TIMING.feverNotches.forEach((nt,idx)=>{
-  if(tick<nt&&p>=nt){
-   playSound('heavyTick',0,1.0+idx*.18,.16+idx*.02)
-   playSound('guzheng',.01,PENTA[9+idx],.09,.32)
-   kickDomShake(2.8+idx*1.0,.14)
-   haptic(24+idx*8)
-  }
- })
+ if(activeTier==='gold'){
+  TIMING.feverNotches.forEach((nt,idx)=>{
+   if(tick<nt&&p>=nt){
+    playSound('heavyTick',0,1.0+idx*.18,.16+idx*.02)
+    playSound('guzheng',.01,PENTA[9+idx],.09,.32)
+    kickDomShake(2.8+idx*1.0,.14);haptic(24+idx*8)
+   }
+  })
+ }
  if(tick<TIMING.stops[1]&&p>=TIMING.stops[1]){
-  playSound('thunder',0,.30)
-  playSound('fanfare',.01,false)
-  playSound('firework',.02,1.18,.17)
-  playSound('firework',.16,.92,.15)
-  playSound('firework',.32,1.28,.15)
-  playSound('firework',.48,1.02,.14)
-  playSound('firework',.66,1.14,.14)
-  kickDomShake(SHAKE.dom.jackpot,.50)
-  haptic(SHAKE.haptic.jackpot)
+  if(activeTier==='gold'){
+   playSound('thunder',0,.30);playSound('fanfare',.01,false)
+   playSound('firework',.02,1.18,.17);playSound('firework',.16,.92,.15)
+   playSound('firework',.32,1.28,.15);playSound('firework',.48,1.02,.14);playSound('firework',.66,1.14,.14)
+   kickDomShake(SHAKE.dom.jackpot,.50);haptic(SHAKE.haptic.jackpot)
+  }else if(activeTier==='purple'){
+   playSound('thunder',0,.20);playSound('gliss',.01,5,7,.045,.085);playSound('chime',.08,1479.98,.11,.85)
+   playSound('firework',.04,1.12,.14);playSound('firework',.20,.96,.13)
+   kickDomShake(SHAKE.dom.jackpot*.65,.34);haptic([70,25,55])
+  }else{
+   playSound('chime',0,880,.10,.65);playSound('chime',.07,1174.66,.11,.72);playSound('chime',.14,1479.98,.10,.78)
+   kickDomShake(4.0,.20);haptic(40)
+  }
  }
  // Subtle crystalline chime right as the 3 locked treasures settle into clean admiration hold
  if(tick<TIMING.jackpotHeroClear&&p>=TIMING.jackpotHeroClear){
@@ -536,22 +614,27 @@ function bindCardAudio(node,isLit){
 
 function choose(pair=false,instant=false){
  begin(pair?'pair':'choose')
+ const tInfo=PALETTE.rarity[activeTier]||PALETTE.rarity.gold
  if(pair){
   heading('风雷双锋','太虚飞剑 5 级 × 流风刀 · 进化需 500 灵石','共鸣')
   playSound('resonance',0);kickDomShake(3.2,.18);haptic([25,20,38])
  }else{
-  heading(currentSet[2],currentSet[3]+' · 太虚飞剑已满级','大吉')
+  heading(currentSet[3],currentSet[4]+' · 太虚飞剑已满级',tInfo.seal)
  }
  grid.hidden=false
  const ids=pair?[3,4]:[0,1,2]
  ids.forEach((id,i)=>{
-  const [tile,name,desc,action]=options[id], isLit=pair||id===1
+  const [tile,name,desc,action,,rar='blue']=options[id]
+  const isEvoCard=(!pair&&name==='流风刀'), isLit=pair||rar==='gold'||isEvoCard
   const b=button('',()=>{
-   if(id===1){unlock();choose(true)}
+   if(isEvoCard){unlock();choose(true)}
    else take(id,b)
-  },'lr-pick'+(isLit?' lr-lit':''))
+  },'lr-pick lr-r-'+rar+(isLit?' lr-lit':''))
   bindCardAudio(b,isLit)
-  if(isLit){
+  const rTag=document.createElement('span');rTag.className='lr-rarity'
+  rTag.textContent=(PALETTE.rarity[rar]||PALETTE.rarity.blue).name
+  b.append(rTag)
+  if(pair||isEvoCard){
    const badge=document.createElement('span');badge.className='lr-badge'
    badge.textContent=pair?'化神真意':'可化神';b.append(badge)
   }
@@ -572,8 +655,10 @@ function choose(pair=false,instant=false){
    ],310,i*72)
   }
  })
- if(pair)bar.append(button('返回三选一',()=>{playSound('hover',0,false);choose(false,true)}),button('普通领取流风刀',()=>take(1)))
- else bar.append(button('折算灵石  +216',()=>take(5)),button('再开一箱',open))
+ if(pair)bar.append(button('返回三选一',()=>{playSound('hover',0,false);choose(false,true)}),button('普通领取流风刀',()=>take(options.findIndex(o=>o[1]==='流风刀')>=0?options.findIndex(o=>o[1]==='流风刀'):1)))
+ else{
+  bar.append(button('折算灵石  +216',()=>take(5)),button('再开一箱',open))
+ }
 }
 
 function take(id,card){
@@ -643,6 +728,7 @@ function result(){
 }
 function replay(){
  bar.append(button('再开一次',open,'lr-primary'))
+ if(tierBar)tierBar.hidden=false
  anim(bar,[{opacity:0,transform:'translateY(8px) scale(.95)'},{opacity:1,transform:'none'}],260)
 }
 bar.querySelector('button').onclick=open
@@ -1195,10 +1281,11 @@ function vault(t,p,wt){
   }
  }
 
- // Explosive Pillar & Twin Dragon Coils BEHIND chest (balanced jewel contrast so chest & coins never whiteout!)
+ // Explosive Pillar & Twin Dragon Coils BEHIND chest (tier-aware: Gold gets full Twin Dragons + Prism!)
+ const tCol=(PALETTE.rarity[activeTier]||PALETTE.rarity.gold).col
  if(after>0){
-  if(after<1.95)skyPillar(C,0,H*.82,R*(.68*(1-after/1.95)+.12),PALETTE.gold,clamp((1.85-after)/1.35)*.54,wt)
-  if(after<2.45)dragonCoils(C,H*.80,H*.04,R*.56,wt,clamp(1-after/2.45)*.96)
+  if(after<1.95&&activeTier!=='blue')skyPillar(C,0,H*.82,R*(.68*(1-after/1.95)+.12),tCol,clamp((1.85-after)/1.35)*(activeTier==='gold'?.54:.38),wt)
+  if(TIMING.dragons&&after<2.45)dragonCoils(C,H*.80,H*.04,R*.56,wt,clamp(1-after/2.45)*.96)
  }
 
  // Ground shadow shrinks slightly when chest hops!
@@ -1267,7 +1354,8 @@ function reel(j,p,wt){
  if(r<2)return
  const h=H*LAYOUT.reelY, dx=Math.min(W*LAYOUT.reelSpreadW,H*LAYOUT.reelSpreadH)
  const x=C+(j-1)*dx*clamp((p-TIMING.reelLaunch)/.38), y=H*.78+(h-H*.78)*clamp(rate)
- const col=middle?PALETTE.gold:j===0?PALETTE.aqua:PALETTE.violet
+ const itemRar=options[j][5]||'blue'
+ const col=locked?(PALETTE.rarity[itemRar]||PALETTE.rarity.blue).col:(middle?(PALETTE.rarity[activeTier]||PALETTE.rarity.gold).col:j===0?PALETTE.aqua:PALETTE.violet)
  const fever=middle?smooth((p-TIMING.feverStart)/.95):0
  const impact=locked?Math.exp(remaining*5.5):0
  const bounce=locked?1+Math.exp(remaining*7)*Math.cos(-remaining*24)*(middle?.38:.28):1
@@ -1367,8 +1455,9 @@ function reveal(t,p){
  const flash=p-TIMING.burst, third=p-TIMING.stops[1]
  const pause=clamp((p-TIMING.feverVacuum)/.10)*clamp((TIMING.stops[1]-p)/.04)
  const heroClear=smooth((p-TIMING.jackpotHeroClear)/.35)
- const burstImpact=(p>=TIMING.burst&&p<TIMING.burst+.085)?1:0
- const jackpotImpact=(p>=TIMING.stops[1]&&p<TIMING.stops[1]+.090)?1:0
+ const burstImpact=TIMING.burstImpact&&(p>=TIMING.burst&&p<TIMING.burst+.085)?1:0
+ const jackpotImpact=TIMING.jackpotImpact&&(p>=TIMING.stops[1]&&p<TIMING.stops[1]+.090)?1:0
+ const tCol=(PALETTE.rarity[activeTier]||PALETTE.rarity.gold).col
 
  // Camera Rig
  let zoom=1, rot=0, kickX=0, kickY=0
@@ -1416,29 +1505,29 @@ function reveal(t,p){
 
  if(flash>0){
   const feverAmt=clamp((p-TIMING.feverStart)/.95)
-  prismFan(C,H*.68,wt*2.6,(.82-.64*pause-.26*heroClear),Math.max(.55,feverAmt))
-  speed(C,H*.68,wt,.72*(1-pause)*(1-heroClear*.65),feverAmt>.35?PALETTE.gold:PALETTE.aqua,108)
-  halo(C,H*.72,R*2.25,'#ffd486',.46-heroClear*.14)
-  if(p>TIMING.feverStart)halo(C,H*LAYOUT.reelY,R*2.35,PALETTE.gold,.44+feverAmt*.20-heroClear*.16)
-  rune(C,H*.76,R*2.05,.78,wt*1.2,.18)
+  prismFan(C,H*.68,wt*(activeTier==='gold'?2.6:1.5),(.82-.64*pause-.26*heroClear)*(activeTier==='blue'?.45:activeTier==='purple'?.68:1),activeTier==='gold'?Math.max(.55,feverAmt):0)
+  speed(C,H*.68,wt,.72*(1-pause)*(1-heroClear*.65)*(activeTier==='blue'?.45:1),tCol,activeTier==='gold'?108:64)
+  halo(C,H*.72,R*2.25,tCol,.46-heroClear*.14)
+  if(p>TIMING.feverStart)halo(C,H*LAYOUT.reelY,R*2.35,tCol,.44+feverAmt*.20-heroClear*.16)
+  rune(C,H*.76,R*2.05,.78,wt*1.2,.18,tCol)
 
   if(third>0){
-   halo(C,H*LAYOUT.reelY,W*.76,PALETTE.gold,.82*Math.exp(-third*5.2))
+   halo(C,H*LAYOUT.reelY,W*.76,tCol,.82*Math.exp(-third*5.2))
    flare(C,H*LAYOUT.reelY,W*.86,PALETTE.ivory,Math.exp(-third*6.5))
   }
   if(p>=TIMING.reelLaunch){
    for(const j of [0,2,1])reel(j,p,wt)
-   if(p>TIMING.feverStart&&p<TIMING.stops[1]){
+   if(TIMING.feverLight&&p>TIMING.feverStart&&p<TIMING.stops[1]){
     const dx=Math.min(W*LAYOUT.reelSpreadW,H*LAYOUT.reelSpreadH), yR=H*LAYOUT.reelY, rim=Math.min(R*.65,W*.122)
     const fa=clamp((p-TIMING.feverStart)/.26)*(1-pause*.65), fSeed=Math.floor(p*26)
     lightningArc(C-dx+rim*.92,yR,C-rim*1.04,yR,PALETTE.aqua,fa,fSeed,26)
     lightningArc(C-dx+rim*.92,yR-12,C-rim*1.04,yR+10,PALETTE.ivory,fa*.84,fSeed+33,19)
     lightningArc(C+dx-rim*.92,yR,C+rim*1.04,yR,PALETTE.violet,fa,fSeed+99,26)
-    lightningArc(C+dx-rim*.92,yR-12,C+rim*1.04,yR+10,PALETTE.gold,fa*.84,fSeed+133,19)
-    lightningArc(C,H*.75,C,yR+rim*1.05,PALETTE.gold,fa*.96,fSeed+177,20)
+    lightningArc(C+dx-rim*.92,yR-12,C+rim*1.04,yR+10,tCol,fa*.84,fSeed+133,19)
+    lightningArc(C,H*.75,C,yR+rim*1.05,tCol,fa*.96,fSeed+177,20)
     shine(C-rim*1.04,yR,12*fa,PALETTE.aqua,fa);shine(C+rim*1.04,yR,12*fa,PALETTE.violet,fa)
-    // Fever Mode floating hype callout (extra top clearance on narrow portrait phones!)
-    gildedPill('⚡ 天机沸腾 · 祥瑞暴走 ⚡',C,W<H?H*.145:H*.105,Math.min(W*.032,H*.030,18),fa*(.75+.25*Math.sin(p*22)),PALETTE.gold,'rgba(24,18,46,0.82)')
+    const feverTitle=activeTier==='gold'?'⚡ 天机沸腾 · 绝品降世 ⚡':'⚡ 紫霄聚灵 · 仙品显现 ⚡'
+    gildedPill(feverTitle,C,W<H?H*.145:H*.105,Math.min(W*.032,H*.030,18),fa*(.75+.25*Math.sin(p*22)),tCol,'rgba(24,18,46,0.82)')
    }
   }
   if(pause>.02){
@@ -1450,28 +1539,32 @@ function reveal(t,p){
  vault(t,p,wt)
  ctx.restore()
 
- // Front canvas: Shock-edge, Fireworks, Treasure Showers, Rolling Spirit Stones & Tap Bursts!
+ // Front canvas: Shock-edge, Tiered Fireworks, Treasure Showers, Rolling Spirit Stones & Tap Bursts!
  ctx=front
  const shockPulse=Math.max(
   ...TIMING.hits.map(ht=>p>=ht&&p<ht+.22?1-(p-ht)/.22:0),
   flash>=0&&flash<.38?1-flash/.38:0,
   third>=0&&third<.45?1-third/.45:0
  )
- if(shockPulse>.02)shockEdge(shockPulse,third>=0?PALETTE.gold:flash>=0?PALETTE.gold:PALETTE.aqua)
+ if(shockPulse>.02)shockEdge(shockPulse,tCol)
 
- for(const fw of FW_WAVES){
-  if(p>=fw.t)firework(W*fw.x,H*fw.y,p-fw.t,fw.r,fw.col,fw.seed)
+ for(let fi=0;fi<Math.min(TIMING.fwCount,FW_WAVES.length);fi++){
+  const fw=FW_WAVES[fi]
+  const fwStart=fi===0?TIMING.stops[0]:fi===1?TIMING.stops[2]:(TIMING.stops[1]+(fi-2)*.09)
+  if(p>=fwStart)firework(W*fw.x,H*fw.y,p-fwStart,fw.r,activeTier==='gold'?fw.col:tCol,fw.seed)
  }
- showers(flash,C,H*.54,205,1.04,301)
- showers(p-TIMING.stops[0],C-W*.30,H*.38,64,.70,122)
- showers(p-TIMING.stops[2],C+W*.30,H*.38,64,.70,246)
+ const showerMul=activeTier==='gold'?1:activeTier==='purple'?.58:.28
+ showers(flash,C,H*.54,Math.round(205*showerMul),activeTier==='gold'?1.04:.86,301)
+ showers(p-TIMING.stops[0],C-W*.30,H*.38,Math.round(64*showerMul),.70,122)
+ showers(p-TIMING.stops[2],C+W*.30,H*.38,Math.round(64*showerMul),.70,246)
  if(third>=0){
   const spread=out(third/.48)
-  seals(C,H*LAYOUT.reelY,Math.min(W*.14,R*.72)*(1.65+spread*.92),third*2.2,.96*(1-spread*.85),PALETTE.gold)
-  ring(C,H*LAYOUT.reelY,Math.max(W,H)*.66*spread,PALETTE.gold,1-spread,5.5*(1-spread)+1)
-  showers(third,C-W*.24,H*.48,120,.98,17)
-  showers(third,C+W*.24,H*.48,120,.98,106)
-  lettering(currentSet[2],C,H*LAYOUT.bannerY,Math.min(W*.108,H*.10)*(1+.45*Math.exp(-third*13)),PALETTE.gold,1,'大吉')
+  seals(C,H*LAYOUT.reelY,Math.min(W*.14,R*.72)*(1.65+spread*.92),third*2.2,.96*(1-spread*.85),tCol)
+  ring(C,H*LAYOUT.reelY,Math.max(W,H)*.66*spread,tCol,1-spread,5.5*(1-spread)+1)
+  showers(third,C-W*.24,H*.48,Math.round(120*showerMul),.98,17)
+  showers(third,C+W*.24,H*.48,Math.round(120*showerMul),.98,106)
+  const rMeta=PALETTE.rarity[activeTier]||PALETTE.rarity.gold
+  lettering(currentSet[3],C,H*LAYOUT.bannerY,Math.min(W*.108,H*.10)*(1+.45*Math.exp(-third*13)),tCol,1,rMeta.seal)
  }
 
  // Vampire-Crawlers-style Rolling Spirit-Stone Jackpot Counter tucked symmetrically in top-right corner!
