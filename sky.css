@@ -1,0 +1,135 @@
+html,body{margin:0!important;padding:0!important;overflow:hidden;background:#061426}
+#lr-cascade{container-type:inline-size;position:relative;width:100%;overflow:hidden;background:#061426;--silk:#fff6d9;--leaf:#a6f5ea;--gold:#ffe186;--jade:#5eead4;--vermilion:#c23826;--song:"STKaiti","KaiTi","Kaiti SC","Songti SC","SimSun",serif;font:16px/1.45 "Microsoft YaHei","PingFang SC",sans-serif;color:var(--silk)}
+#lr-cascade *{box-sizing:border-box}
+#lr-cascade [hidden]{display:none!important}
+#lr-cascade .lr-world{position:relative;overflow:hidden;isolation:isolate;background:#0a2233;height:100vh;height:100dvh;border-radius:0;user-select:none;will-change:transform}
+#lr-cascade .lr-place{position:absolute;max-width:none;top:60%;left:50%;width:max(112%,273vh);height:auto;transform:translate(-50%,-61.5%);filter:blur(2px) saturate(.8);transition:filter .24s;pointer-events:none;image-rendering:pixelated}
+#lr-cascade .lr-shade,#lr-cascade canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#lr-cascade .lr-panorama{image-rendering:pixelated}
+#lr-cascade .lr-combat .lr-panorama{opacity:0;visibility:hidden}
+#lr-cascade .lr-front{z-index:4}
+#lr-cascade .lr-shade{background:radial-gradient(ellipse at 50% 45%,#092a33a6 4%,#092c3876 55%,#061822bd 100%),linear-gradient(#061b28c4,transparent 57%,#071b24b8);transition:opacity .27s}
+#lr-cascade .lr-world.lr-combat .lr-place{filter:none}
+#lr-cascade .lr-combat canvas{mask-image:linear-gradient(transparent 22%,#000 33%)}
+#lr-cascade .lr-combat .lr-shade{background:linear-gradient(#061c2aee 0%,#082b34c8 23%,#0b333922 47%,#0b292c1a 66%,#052027c8 100%)}
+
+#lr-cascade button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#lr-cascade button:focus-visible{outline:3px solid #fff3cf;outline-offset:4px}
+
+#lr-cascade .lr-top{position:absolute;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));z-index:6}
+#lr-cascade .lr-audio{display:grid;place-items:center;width:44px;height:44px;color:#fff4d8;opacity:.88;border-radius:50%;background:#04193188;border:1px solid #ffe49c44;transition:background .16s,transform .16s}
+#lr-cascade .lr-audio:hover{background:#0d3c4a;opacity:1;transform:scale(1.06)}
+#lr-cascade .lr-audio svg{width:21px;height:21px}
+#lr-cascade .lr-audio[aria-pressed=true] .lr-mute,#lr-cascade .lr-audio[aria-pressed=false] .lr-waves{display:none}
+
+/* Title & Vermilion Seal */
+#lr-cascade .lr-words{position:absolute;top:5%;width:100%;text-align:center;pointer-events:none;z-index:5;text-shadow:0 2px 6px #051824}
+#lr-cascade .lr-title{display:flex;align-items:center;justify-content:center;gap:.38em;font:700 clamp(30px,min(7vw,7.8vh),68px)/1.14 var(--song);letter-spacing:.18em;color:#fff5d4;text-shadow:0 3px 0 #0a2034,0 0 22px #ffda7888}
+#lr-cascade .lr-title-text{padding-left:.18em}
+#lr-cascade .lr-title:before,#lr-cascade .lr-title:after{content:"";display:block;width:clamp(26px,10.5cqw,96px);height:9px;background:linear-gradient(to right,transparent,#f5d285 72%,#fff4cc) left center/92% 1.5px no-repeat,linear-gradient(45deg,transparent 22%,#ffe49e 24% 76%,transparent 78%) right center/8px 8px no-repeat;clip-path:polygon(0 40%,calc(100% - 8px) 40%,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,calc(100% - 8px) 60%,0 60%);filter:drop-shadow(0 0 6px #ffd46e88)}
+#lr-cascade .lr-title:after{transform:scaleX(-1)}
+#lr-cascade .lr-seal{font:700 clamp(12px,1.9vh,16px)/1.05 var(--song);background:linear-gradient(180deg,#cf3f2a,#a62b1c);color:#fff5da;border:1px solid #ffd8ba;outline:2px solid #962619;border-radius:2px;writing-mode:vertical-rl;padding:4px 3px;transform:rotate(7deg);text-shadow:none;letter-spacing:1.5px;box-shadow:0 3px 10px #00000066}
+#lr-cascade .lr-note{margin-top:8px;font-size:clamp(14px,min(2.6vw,2.45vh),21px);letter-spacing:.12em;color:#d0f2ec}
+#lr-cascade .lr-combat .lr-note{color:#fff4d3}
+
+/* Gilded Xianxia Jade-Scroll Selection Cards */
+@keyframes lr-sheen-sweep{
+ 0%{transform:translateX(-150%) skewX(-22deg)}
+ 38%,100%{transform:translateX(260%) skewX(-22deg)}
+}
+@keyframes lr-lit-pulse{
+ 0%,100%{box-shadow:0 8px 22px #000e17b8,0 0 22px #ffcf5c66,inset 0 0 0 3px #172d2f,inset 0 0 0 4px #e6be6c}
+ 50%{box-shadow:0 8px 26px #000e17cc,0 0 34px #ffe07da8,inset 0 0 0 3px #1f3936,inset 0 0 0 4px #fff0a8}
+}
+@keyframes lr-btn-glow{
+ 0%,100%{box-shadow:inset 0 -4px #c08c46,inset 0 3px #fff4cc,0 5px 0 #061f30,0 0 0 3px #061f30,0 0 22px #ffdb7a66}
+ 50%{box-shadow:inset 0 -4px #c08c46,inset 0 3px #fff9e0,0 5px 0 #061f30,0 0 0 3px #061f30,0 0 34px #ffe694bb}
+}
+
+#lr-cascade .lr-selection{position:absolute;top:24%;height:54%;left:50%;width:min(92%,124vh,968px);display:flex;justify-content:center;gap:min(2.2vw,3vh);transform:translateX(-50%);perspective:900px;z-index:5}
+#lr-cascade .lr-pick{--edge:#79c9c4;display:flex;position:relative;flex:1;flex-direction:column;justify-content:center;align-items:center;gap:clamp(4px,1.5vh,14px);max-width:min(31vw,37vh,304px);border:1.5px solid var(--edge);border-radius:3px;overflow:hidden;background:radial-gradient(ellipse at 50% 24%,#2a6d76d8,transparent 62%),linear-gradient(180deg,#144658f0 0%,#0b283cf2 68%,#081c2cf6 100%);box-shadow:0 8px 20px #00101aa8,inset 0 0 0 3px #07202e,inset 0 0 0 4px #6eb3b566;transition:transform .2s cubic-bezier(.18,.84,.24,1),filter .2s,box-shadow .2s;padding:10px 8px}
+#lr-cascade .lr-pick.lr-lit{--edge:#ffe38f;background:radial-gradient(ellipse at 50% 24%,#967438d8,transparent 62%),linear-gradient(180deg,#39504bf2 0%,#1a333af5 64%,#102229f8 100%);animation:lr-lit-pulse 2.2s ease-in-out infinite}
+#lr-cascade .lr-pick:before,#lr-cascade .lr-pick:after{content:"";position:absolute;width:10px;height:10px;border:2px solid var(--edge);pointer-events:none;z-index:2}
+#lr-cascade .lr-pick:before{left:5px;top:5px;border-right:0;border-bottom:0}
+#lr-cascade .lr-pick:after{right:5px;bottom:5px;border-left:0;border-top:0}
+#lr-cascade .lr-pick:hover,#lr-cascade .lr-pick:focus-visible{transform:translateY(-8px) scale(1.03);filter:brightness(1.14)}
+#lr-cascade .lr-pick:active{transform:scale(.96)}
+
+/* Animated diagonal gold sheen on evolution/lit cards */
+#lr-cascade .lr-pick.lr-lit .lr-sheen{position:absolute;inset:-20% 0;width:46%;background:linear-gradient(90deg,transparent,#fff7cf3d 48%,#ffffff62 52%,transparent);pointer-events:none;animation:lr-sheen-sweep 3.1s ease-in-out infinite}
+
+/* Vermilion-Gold Seal Badge for Evolution Cards */
+#lr-cascade .lr-badge{position:absolute;top:7px;right:8px;z-index:3;font:700 clamp(10px,1.55vh,13px)/1.15 var(--song);letter-spacing:.08em;padding:3px 7px;color:#fff7dc;background:linear-gradient(180deg,#d2452c,#a62c1c);border:1px solid #ffdba6;border-radius:2px;box-shadow:0 2px 8px #00000066}
+
+/* Glowing Halo Pedestal behind Weapon Sprite */
+#lr-cascade .lr-art-wrap{position:relative;display:grid;place-items:center;margin:2px 0 2px}
+#lr-cascade .lr-art-wrap:before{content:"";position:absolute;width:118%;height:118%;border-radius:50%;background:radial-gradient(circle,#7cfce84a 0%,#4ecdc41a 46%,transparent 72%);pointer-events:none}
+#lr-cascade .lr-lit .lr-art-wrap:before{background:radial-gradient(circle,#ffe48466 0%,#ffb74d24 48%,transparent 74%)}
+#lr-cascade .lr-art{position:relative;z-index:1;width:min(17.5vw,18.5vh,178px);aspect-ratio:1;background-size:600% 400%;background-repeat:no-repeat;image-rendering:pixelated;filter:drop-shadow(0 5px 8px #00141cd8)}
+
+#lr-cascade .lr-pick b{position:relative;z-index:1;font:700 clamp(17px,min(3.9vw,3.7vh),33px)/1.22 var(--song);letter-spacing:.07em;color:#fff7dc;text-shadow:0 2px 4px #041622}
+#lr-cascade .lr-lit b{color:#ffe89c;text-shadow:0 2px 8px #332004}
+#lr-cascade .lr-pick small{position:relative;z-index:1;font-size:clamp(13px,1.95vh,18px);color:#d7f1eb}
+#lr-cascade .lr-pick em{position:relative;z-index:1;font:600 clamp(13px,1.95vh,18px)/1.3 "Microsoft YaHei",sans-serif;font-style:normal;margin-top:4px;padding-top:6px;width:84%;text-align:center;border-top:1px solid #ffe19955;color:var(--leaf)}
+#lr-cascade .lr-lit em{color:var(--gold);border-top-color:#ffe19999}
+
+/* Bottom Controls */
+#lr-cascade .lr-bottom{position:absolute;bottom:6.5%;width:100%;display:flex;align-items:center;justify-content:center;gap:16px;min-height:48px;z-index:5}
+#lr-cascade .lr-primary{position:relative;border:0;background:linear-gradient(110deg,#f5cc78 0%,#fff3be 48%,#f1c36e 100%);color:#102b36;min-width:clamp(198px,33vh,296px);height:clamp(48px,8.2vh,68px);font:700 clamp(23px,3.6vh,34px)/1 var(--song);letter-spacing:.14em;padding-left:.14em;border-radius:3px;animation:lr-btn-glow 2.4s ease-in-out infinite;transition:transform .16s,filter .16s}
+#lr-cascade .lr-primary:before,#lr-cascade .lr-primary:after{content:"";display:inline-block;background:#8c5d2c;width:.24em;height:.24em;vertical-align:middle;margin:0 .65em .1em;transform:rotate(45deg)}
+#lr-cascade .lr-primary:hover{filter:brightness(1.08);transform:translateY(-3px) scale(1.03)}
+#lr-cascade .lr-primary:active{transform:scale(.96)}
+
+#lr-cascade .lr-more{min-height:44px;padding:0 18px;border:1px solid #f0d79e99;border-radius:2px;background:linear-gradient(180deg,#15424ce6,#0c2832eb);color:#ffefc9;font-size:clamp(14px,2vh,18px);letter-spacing:.05em;box-shadow:0 3px 10px #00121a88;transition:background .16s,transform .16s}
+#lr-cascade .lr-more:hover{background:linear-gradient(180deg,#205b66,#133d48);transform:translateY(-2px)}
+#lr-cascade .lr-more:active{transform:scale(.97)}
+
+#lr-cascade .lr-skip{position:absolute;inset:0;width:100%;height:100%;z-index:5;display:flex;align-items:flex-end;justify-content:center;font-size:14px;letter-spacing:.2em;color:#fff6d6cc;text-shadow:0 2px 4px #061829;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+
+@media(prefers-reduced-motion:reduce){
+ #lr-cascade *{transition:none!important;animation:none!important}
+}
+
+/* Portrait Mobile (390x844, 320x568) */
+@media(max-aspect-ratio:4/5){
+ #lr-cascade .lr-words{top:10%}
+ #lr-cascade .lr-title{font-size:clamp(28px,8.8vw,52px)}
+ #lr-cascade .lr-note{margin-top:10px;font-size:clamp(13px,3.6vw,20px)}
+ #lr-cascade .lr-selection{top:29%;height:42%;width:96%;gap:2vw}
+ #lr-cascade .lr-pick{max-width:46%;gap:1vh;padding:8px 5px}
+ #lr-cascade .lr-pick .lr-art{width:21vw}
+ #lr-cascade .lr-pick b{font-size:clamp(15px,4.6vw,26px)}
+ #lr-cascade .lr-pick small,#lr-cascade .lr-pick em{font-size:clamp(12px,3.4vw,17px)}
+ #lr-cascade .lr-badge{top:5px;right:5px;font-size:10px;padding:2px 5px}
+ #lr-cascade .lr-bottom{bottom:12%}
+ #lr-cascade .lr-primary{height:56px}
+ #lr-cascade .lr-more{padding:0 13px;height:48px}
+ #lr-cascade .lr-skip{padding-bottom:6vh}
+}
+
+/* Short Landscape (740x360) */
+@media(max-height:510px){
+ #lr-cascade .lr-title{font-size:clamp(22px,6.4vh,31px)}
+ #lr-cascade .lr-words{top:3.5%}
+ #lr-cascade .lr-note{margin-top:2px;font-size:13px}
+ #lr-cascade .lr-selection{height:56%;top:22%}
+ #lr-cascade .lr-bottom{bottom:4%;min-height:38px}
+ #lr-cascade .lr-pick{gap:2px;padding:6px 6px}
+ #lr-cascade .lr-pick .lr-art{width:15.5vh;margin:0}
+ #lr-cascade .lr-pick em{margin-top:1px;padding:2px 0}
+ #lr-cascade .lr-badge{top:4px;right:5px;font-size:10px;padding:2px 5px}
+ #lr-cascade .lr-primary{height:41px;font-size:21px}
+ #lr-cascade .lr-more{min-height:36px;padding:0 12px}
+ #lr-cascade .lr-pick b{font-size:clamp(15px,4vh,20px)}
+ #lr-cascade .lr-skip{padding-bottom:3px;font-size:12px}
+}
+
+@media(max-width:365px){
+ #lr-cascade .lr-title{gap:7px}
+ #lr-cascade .lr-title:before,#lr-cascade .lr-title:after{width:20px}
+ #lr-cascade .lr-pick small,#lr-cascade .lr-pick em{font-size:11.5px}
+ #lr-cascade .lr-pick b{font-size:15px}
+ #lr-cascade .lr-note{font-size:12px}
+ #lr-cascade .lr-bottom{gap:8px}
+ #lr-cascade .lr-more{padding:0 10px;font-size:13px}
+}
