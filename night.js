@@ -213,13 +213,20 @@ function createNight(canvas){
    g.addColorStop(1,'rgba(8,22,44,0)')
    c.fillStyle=g;c.fillRect(0,0,w,h)
   }
-  // Twinkling celestial stars
+  // Twinkling celestial stars + occasional sword-light shooting star across upper sky!
   for(let i=0;i<14;i++){
    const tw=.4+.6*Math.sin(t*3.2+i*2.1)
    if(tw>.72){
     const sx=Math.round(rnd(310+i)*w),sy=Math.round(rnd(410+i)*h*.46)
     c.globalAlpha=tw*.85;px(sx,sy,1,1,i%3===0?'#ffe7a3':'#d6fff7')
    }
+  }
+  const meteorCycle=(t*.26)%1
+  if(meteorCycle<.22){
+   const u=meteorCycle/.22, mx=w*(.22+u*.42), my=h*(.09+u*.16)
+   c.globalAlpha=Math.sin(u*Math.PI)*.82
+   segment(mx,my,mx-12,my-5,'#8ff7f0')
+   px(mx,my,2,1,'#fffbe0')
   }
   c.globalAlpha=1
   // Drifting immortal cloud sea (tinted warmer during eruption!)
