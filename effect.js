@@ -1214,7 +1214,7 @@ function vault(t,p,wt){
  const pre=p<TIMING.burst, q=clamp(p/TIMING.burst), after=Math.max(0,p-TIMING.burst)
  const lift=out(after/.24)
  const drop=smooth((p-TIMING.reelLaunch+.18)/.55)
- const retract=smooth((p-5.40)/.35)
+ const retract=smooth((p-(TIMING.stops[1]-.32))/.35)
 
  // Vampire-Crawlers physical smash bounce (hopY + tilt + squash/stretch!)
  let sx=1, sy=1, hopY=0, tilt=0
@@ -1262,7 +1262,7 @@ function vault(t,p,wt){
    ring(x,y,rad*.94,PALETTE.ivory,.64,1.2,1,an,.82)
   }
   const sxOrb=Math.min(W*.42,rad*2.15), syOrb=rad*.52
-  const pull=1-smooth((p-1.20)/.58)
+  const pull=1-smooth((p-TIMING.squeezeStart)/.58)
   for(let j=0;j<8;j++){
    const u=j*tau/8+wt*.36+q*3.0
    const xx=x+Math.cos(u)*sxOrb*pull, yy=y+(Math.sin(u)*syOrb-Math.cos(u)*syOrb*.39)*pull
@@ -1490,12 +1490,12 @@ function reveal(t,p){
  if(p>=TIMING.stops[2]&&p<TIMING.stops[2]+.35){const e=Math.exp(-(p-TIMING.stops[2])*12);kickX+=18*e;rot+=.028*e}
 
  const shakeEvents=[
-  [TIMING.hits[0],SHAKE.hits[0]],[TIMING.hits[1],SHAKE.hits[1]],[TIMING.hits[2],SHAKE.hits[2]],
+  ...TIMING.hits.map((ht,i)=>[ht,SHAKE.hits[i]??10]),
   [TIMING.burst,SHAKE.burst],[TIMING.stops[0],SHAKE.reelLocks[0]],[TIMING.stops[2],SHAKE.reelLocks[2]],
-  [TIMING.feverNotches[0],SHAKE.feverNotches[0]],[TIMING.feverNotches[1],SHAKE.feverNotches[1]],[TIMING.feverNotches[2],SHAKE.feverNotches[2]],
+  ...TIMING.feverNotches.map((nt,i)=>[nt,SHAKE.feverNotches[i]??6]),
   [TIMING.stops[1],SHAKE.reelLocks[1]]
  ]
- let shake=Math.max(0,...shakeEvents.map(([k,amp])=>k>p?0:Math.exp((k-p)*SHAKE.decay)*amp))
+ let shake=Math.max(0,...shakeEvents.map(([k,amp])=>(!Number.isFinite(k)||k>p)?0:Math.exp((k-p)*SHAKE.decay)*amp))
  if(p>TIMING.squeezeStart&&p<TIMING.burst)shake=Math.max(shake,4+smooth((p-TIMING.squeezeStart)/.56)*11)
  const sx=kickX+shake*(Math.sin(p*135)+.45*Math.sin(p*217))*.78
  const sy=kickY+shake*(Math.cos(p*163)+.45*Math.cos(p*241))*.78
@@ -1922,10 +1922,17 @@ function renderAt(ms){
   const a=phase==='pair'?2:1
   if(fullReveal){
    const z=(ms-spinStart)*scaleTime/1000-TIMING.stops[1]
+   const pNow=z+TIMING.stops[1]
+   const tCol=(PALETTE.rarity[activeTier]||PALETTE.rarity.gold).col
    ctx=front
-   for(const fw of FW_WAVES){if(z+TIMING.stops[1]>=fw.t)firework(W*fw.x,H*fw.y,z+TIMING.stops[1]-fw.t,fw.r,fw.col,fw.seed)}
-   showers(z,C-W*.24,H*.48,120,.96,17)
-   showers(z,C+W*.24,H*.48,120,.96,106)
+   for(let fi=0;fi<Math.min(TIMING.fwCount,FW_WAVES.length);fi++){
+    const fw=FW_WAVES[fi]
+    const fwStart=fi===0?TIMING.stops[0]:fi===1?TIMING.stops[2]:(TIMING.stops[1]+(fi-2)*.09)
+    if(pNow>=fwStart)firework(W*fw.x,H*fw.y,pNow-fwStart,fw.r,activeTier==='gold'?fw.col:tCol,fw.seed)
+   }
+   const sCnt=activeTier==='gold'?120:activeTier==='purple'?60:24
+   showers(z,C-W*.24,H*.48,sCnt,.96,17)
+   showers(z,C+W*.24,H*.48,sCnt,.96,106)
    ctx=back
   }
   for(let j=0;j<a;j++){
